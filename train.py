@@ -38,6 +38,9 @@ def parse_args():
     parser.add_argument('--ckpt_path', type=str, default='')
     parser.add_argument('--log_dir', type=str, default='logs/xxx')
     parser.add_argument('--sequence_length', type=int, default=4)#8,4
+    parser.add_argument('--input_views', type=int, default=1, help='Number of input camera views (>=1)')
+    parser.add_argument('--scene_start', type=int, default=300, help='Inclusive start scene id')
+    parser.add_argument('--scene_end', type=int, default=600, help='Exclusive end scene id')
     parser.add_argument('--chunk_size', type=int, default=4)
     parser.add_argument('--max_epoch', type=int, default=50000)
     parser.add_argument('--save_image', type=int, default=100)
@@ -55,12 +58,26 @@ def main(args):
     torch.cuda.set_device(args.local_rank)
     device = torch.device("cuda", args.local_rank)
     dtype = torch.float32
-    
-    dataset = WaymoOpenDataset(args.image_dir, scene_names=[str(i).zfill(3) for i in range(300,600)], sequence_length=args.sequence_length, mode=1, views=1)
+
+    if args.input_views < 1:
+        raise ValueError(f"input_views must be >= 1, got {args.input_views}")
+
+    if args.scene_end <= args.scene_start:
+        raise ValueError(f"scene_end must be greater than scene_start, got {args.scene_start} and {args.scene_end}")
+
+    scene_names = [str(i).zfill(3) for i in range(args.scene_start, args.scene_end)]
+    dataset = WaymoOpenDataset(
+        args.image_dir,
+        scene_names=scene_names,
+        sequence_length=args.sequence_length,
+        mode=1,
+        views=args.input_views,
+    )
     sampler = DistributedSampler(dataset,shuffle=True)
     dataloader = DataLoader(dataset, batch_size=args.batch_size, sampler=sampler, num_workers=4)
 
     if args.local_rank == 0:
+        print(f"[Data] image_dir={args.image_dir}, scenes={args.scene_start:03d}-{args.scene_end - 1:03d}, input_views={args.input_views}")
         os.makedirs(args.log_dir, exist_ok=True)
         os.makedirs(os.path.join(args.log_dir, "images"), exist_ok=True)
         os.makedirs(os.path.join(args.log_dir, "ckpt"), exist_ok=True)

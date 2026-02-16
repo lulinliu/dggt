@@ -1,0 +1,47 @@
+# python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# caches & logs
+.cache/
+logs/
+wandb/
+runs/
+outputs/
+output*/
+
+# data (DO NOT PUSH)
+data/
+datasets/*/data/
+nv_data/
+nv_data_cam123_ready/
+unisplat_data_rectified/
+waymo/
+
+# large artifacts
+pretrained/
+*.zip
+*.tar
+*.tar.gz
+*.pth
+*.pt
+*.ckpt
+*.bin
+*.safetensors
+*.npy
+*.npz
+
+# third-party builds
+third_party/**/build/
+third_party/**/dist/
+third_party/**/*.egg
+third_party/**/*.so
+
+# system
+.DS_Store
